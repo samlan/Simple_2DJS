@@ -10,6 +10,11 @@ const make = (opts) => {
   const g = S.create(c, Object.assign({ interactive: false, padding: { top: 0, right: 0, bottom: 0, left: 0 } }, opts));
   return { c, g, calls: c.calls };
 };
+const makeSized = (w, h, opts) => {
+  const c = makeCanvas(w, h);
+  const g = S.create(c, Object.assign({ interactive: false, padding: { top: 0, right: 0, bottom: 0, left: 0 } }, opts));
+  return { c, g, calls: c.calls };
+};
 const count = (calls, name) => calls.filter((x) => x[0] === name).length;
 
 test('niceStep rounds to 1, 2, 5 x 10^n', () => {
@@ -19,6 +24,42 @@ test('niceStep rounds to 1, 2, 5 x 10^n', () => {
   assert.equal(niceStep(7), 10);
   assert.equal(niceStep(0.013), 0.02);
   assert.equal(niceStep(130), 200);
+});
+
+test('xStep and yStep configure independent tick intervals', () => {
+  const { calls } = make({ xMin: 0, xMax: 12, yMin: 0, yMax: 6, xStep: 3, yStep: 2, grid: false });
+  const xLabels = calls.filter((c) => c[0] === 'fillText' && c[3] === 406).map((c) => c[1]);
+  const yLabels = calls.filter((c) => c[0] === 'fillText' && c[2] === -6).map((c) => c[1]);
+  assert.deepEqual(xLabels, ['3', '6', '9', '12']);
+  assert.deepEqual(yLabels, ['2', '4', '6']);
+  assert.throws(() => make({ xStep: 0 }), /xStep must be a positive finite number/);
+  assert.throws(() => make({ yStep: -1 }), /yStep must be a positive finite number/);
+});
+
+test('automatic tick intervals adapt to canvas size and show at least two ticks', () => {
+  const getTickLabels = (w, h) => {
+    const { calls } = makeSized(w, h, { xMin: 0, xMax: 6, yMin: 0, yMax: 6, grid: false });
+    return {
+      x: calls.filter((c) => c[0] === 'fillText' && c[3] === h + 6).map((c) => c[1]),
+      y: calls.filter((c) => c[0] === 'fillText' && c[2] === -6).map((c) => c[1])
+    };
+  };
+  const small = getTickLabels(120, 120);
+  const large = getTickLabels(1000, 1000);
+  assert.ok(small.x.length >= 2);
+  assert.ok(small.y.length >= 2);
+  assert.ok(large.x.length > small.x.length);
+  assert.ok(large.y.length > small.y.length);
+
+  const { calls } = makeSized(120, 120, {
+    xMin: -0.1, xMax: 0.9, yMin: -0.1, yMax: 0.9, grid: false
+  });
+  const shiftedXLabels = calls.filter((c) => c[0] === 'fillText' && c[3] === 114).map((c) => c[1]);
+  const shiftedYLabels = calls.filter((c) => c[0] === 'fillText' && c[2] === 6).map((c) => c[1]);
+  assert.ok(shiftedXLabels.length >= 2);
+  assert.ok(shiftedYLabels.length >= 2);
+  assert.ok(shiftedXLabels.includes('0.2') && shiftedXLabels.includes('0.8'));
+  assert.ok(shiftedYLabels.includes('0.2') && shiftedYLabels.includes('0.8'));
 });
 
 test('formatTick', () => {

@@ -13,6 +13,7 @@
   var DEFAULTS = {
     xMin: -10, xMax: 10,
     yMin: -10, yMax: 10,
+    xStep: null, yStep: null,
     padding: { top: 20, right: 20, bottom: 36, left: 48 },
     grid: true,
     axes: true,
@@ -47,6 +48,41 @@
     var f = raw / Math.pow(10, exp);
     var nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
     return nice * Math.pow(10, exp);
+  }
+
+  function niceStepAtMost(raw) {
+    var exp = Math.floor(Math.log10(raw));
+    var f = raw / Math.pow(10, exp);
+    var nice = f >= 5 ? 5 : f >= 2 ? 2 : 1;
+    return nice * Math.pow(10, exp);
+  }
+
+  function countTicks(min, max, step) {
+    var first = Math.ceil(min / step);
+    var last = Math.floor(max / step);
+    var count = Math.max(0, last - first + 1);
+    if (min <= 0 && max >= 0 && first <= 0 && last >= 0) count--;
+    return count;
+  }
+
+  function automaticStep(min, max, pixels, pixelSpacing) {
+    var range = max - min;
+    var step = niceStep(range / Math.max(2, pixels / pixelSpacing));
+    if (countTicks(min, max, step) < 2) {
+      // Leave room for two non-origin ticks when nice rounding is too coarse.
+      step = niceStepAtMost(range / 3);
+    }
+    return step;
+  }
+
+  function resolveStep(step, min, max, pixels, pixelSpacing, name) {
+    if (step === null || typeof step === 'undefined') {
+      return automaticStep(min, max, pixels, pixelSpacing);
+    }
+    if (typeof step !== 'number' || !isFinite(step) || step <= 0) {
+      throw new RangeError('Simple2D: ' + name + ' must be a positive finite number');
+    }
+    return step;
   }
 
   function formatTick(v, step) {
@@ -219,8 +255,8 @@
     ctx.fillRect(0, 0, this.width, this.height);
     ctx.font = o.font;
 
-    var xStep = niceStep((o.xMax - o.xMin) / Math.max(2, a.w / 80));
-    var yStep = niceStep((o.yMax - o.yMin) / Math.max(2, a.h / 60));
+    var xStep = resolveStep(o.xStep, o.xMin, o.xMax, a.w, 80, 'xStep');
+    var yStep = resolveStep(o.yStep, o.yMin, o.yMax, a.h, 60, 'yStep');
 
     if (o.grid) this._drawGrid(xStep, yStep);
 

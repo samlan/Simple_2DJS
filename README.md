@@ -23,6 +23,7 @@ Size the canvas with CSS (`width`/`height`); the library handles HiDPI scaling. 
 | Option | Default | Description |
 |---|---|---|
 | `xMin, xMax, yMin, yMax` | `-10, 10` | Visible data range |
+| `xStep, yStep` | `null` (automatic) | Optional positive tick intervals in data units. When omitted or `null`, intervals adapt to the plot size and ensure at least two non-origin ticks per axis. |
 | `grid`, `axes`, `ticks`, `labels` | `true` | Toggle grid, axes, tick marks, tick numbers |
 | `title`, `xLabel`, `yLabel` | `''` | Text annotations |
 | `legend` | `true` | Shows series that have a `label` |

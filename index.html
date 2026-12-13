@@ -14,7 +14,7 @@
 </head>
 <body>
   <h1>Simple2D demo</h1>
-  <p>Drag to pan · scroll to zoom · double-click to reset.</p>
+  <p>Drag to pan · scroll to zoom · double-click to reset. The data points chart demonstrates fixed x/y tick intervals.</p>
   <div class="grid">
     <canvas id="functions"></canvas>
     <canvas id="parametric"></canvas>
@@ -45,7 +45,7 @@
     var pts = [];
     for (var i = 0; i <= 20; i++) pts.push([i, 0.5 * i + 3 * Math.sin(i) + 2]);
     graphs.push(
-      Simple2D.create('#scatter', { xMin: -1, xMax: 21, yMin: -2, yMax: 18,
+      Simple2D.create('#scatter', { xMin: -1, xMax: 21, yMin: -2, yMax: 18, xStep: 5, yStep: 5,
                                     title: 'Data points', xLabel: 'time', yLabel: 'value' })
         .plotPoints(pts, { mode: 'both', label: 'measurements' })
         .plotFunction(function (x) { return 0.5 * x + 2; }, { label: 'trend', color: '#dc2626' })
